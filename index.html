@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>몽글몽글 운동 모험 V10.0 🐾🌈</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Square+Round:wght@400;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --p-pink: #FF85A1; --p-pink-s: #FFF0F5;
+            --p-forest: #76C893; --p-forest-s: #D8F3DC;
+            --p-cloud: #48CAE4; --p-cloud-s: #CAF0F8;
+            --p-starry: #7209B7; --p-starry-s: #E0AAFF;
+            --primary: var(--p-pink); --primary-s: var(--p-pink-s);
+            --text: #4A5568; --transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        * { box-sizing: border-box; font-family: 'Nanum Square Round', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: #fdfbfb; color: var(--text); display: flex; justify-content: center; min-height: 100vh; overflow-x: hidden; transition: var(--transition); }
+        #app { width: 100%; max-width: 480px; background: white; min-height: 100vh; position: relative; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgba(0,0,0,0.05); }
+        
+        body.theme-pink { --primary: var(--p-pink); --primary-s: var(--p-pink-s); background: #FFF0F5; }
+        body.theme-forest { --primary: var(--p-forest); --primary-s: var(--p-forest-s); background: #F1F8E9; }
+        body.theme-cloud { --primary: var(--p-cloud); --primary-s: var(--p-cloud-s); background: #EDF6F9; }
+        body.theme-starry { --primary: var(--p-starry); --primary-s: var(--p-starry-s); background: #1A1A2E; color: #E2E8F0; }
+        body.theme-starry #app { background: #16213E; color: white; }
+
+        .header { padding: 35px 22px; background: var(--primary); color: white; border-radius: 0 0 45px 45px; transition: var(--transition); position: relative; }
+        .xp-bar { width: 100%; height: 10px; background: rgba(255,255,255,0.3); border-radius: 5px; margin-top: 15px; overflow: hidden; }
+        .xp-fill { height: 100%; background: white; transition: width 0.5s; width: 0%; }
+        
+        .main-content { flex: 1; padding: 22px; padding-bottom: 110px; overflow-y: auto; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); border-radius: 35px; padding: 22px; margin-bottom: 18px; border: 3px solid var(--primary-s); box-shadow: 10px 10px 0px var(--primary-s); transition: var(--transition); position: relative; }
+        body.theme-starry .glass-card { background: rgba(255,255,255,0.1); border-color: var(--primary); box-shadow: 6px 6px 0px var(--primary); }
+        
+        .btn-bbo { background: var(--primary); color: white; border: none; padding: 16px; border-radius: 25px; font-weight: 900; font-size: 1rem; cursor: pointer; width: 100%; box-shadow: 0 6px 0px rgba(0,0,0,0.1); transition: 0.1s; outline: none; }
+        .btn-bbo:active { transform: translateY(3px); box-shadow: 0 3px 0px rgba(0,0,0,0.1); }
+        .btn-bbo.sub { background: white; color: var(--primary); border: 3px solid var(--primary); box-shadow: none; margin-top: 10px; }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 480px; background: white; display: flex; padding: 12px 5px 25px; border-top: 1px solid #eee; z-index: 1000; border-radius: 35px 35px 0 0; }
+        body.theme-starry .bottom-nav { background: #16213E; border-top-color: #333; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: #ccc; font-weight: 800; font-size: 0.75rem; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); transform: translateY(-3px); }
+
+        .overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 5000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(8px); padding: 20px; }
+        .modal { background: white; width: 100%; max-width: 420px; border-radius: 40px; padding: 30px; text-align: center; color: #333; max-height: 90vh; overflow-y: auto; position: relative; }
+        
+        .journal-img { width: 100%; height: 180px; background: #f9f9f9; border-radius: 25px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--primary-s); margin: 10px 0; cursor: pointer; overflow: hidden; position: relative; }
+        .journal-img img { width: 100%; height: 100%; object-fit: cover; }
+        .journal-text { width: 100%; border: 2.5px solid var(--primary-s); border-radius: 15px; padding: 12px; font-size: 0.9rem; outline: none; margin-top: 10px; resize: none; background: white; transition: 0.2s; }
+        .journal-text:focus { border-color: var(--primary); }
+
+        .chat-box { height: 300px; overflow-y: auto; background: #f9f9f9; border-radius: 20px; padding: 15px; margin: 15px 0; border: 2px solid var(--primary-s); display: flex; flex-direction: column; gap: 10px; }
+        .chat-msg { padding: 10px 15px; border-radius: 15px; max-width: 80%; font-size: 0.9rem; line-height: 1.4; word-break: break-all; }
+        .chat-me { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 5px; }
+        .chat-other { background: #eee; color: #333; align-self: flex-start; border-bottom-left-radius: 5px; }
+
+        .input-bbo { border: 3px solid var(--primary-s); border-radius: 20px; padding: 12px; width: 100%; text-align: center; font-size: 1rem; margin-bottom: 10px; outline: none; background: white; transition: 0.2s; }
+        .input-bbo:focus { border-color: var(--primary); }
+        .badge { display: inline-block; padding: 5px 12px; background: var(--primary-s); color: var(--primary); border-radius: 15px; font-size: 0.75rem; font-weight: 800; margin: 3px; cursor: pointer; border: none; }
+        .badge.active { background: var(--primary); color: white; }
+        
+        .water-drop { width: 50px; height: 50px; background: #00B4D8; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); margin: 0 auto 15px; animation: drip 1s infinite alternate; }
+        @keyframes drip { from { transform: rotate(-45deg) translateY(0); } to { transform: rotate(-45deg) translateY(10px); } }
+        
+        .hidden { display: none; }
+        .animate-pop { animation: pop 0.4s ease-out; }
+        @keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body class="theme-pink">
+    <div id="app">
+        <!-- 등록 화면 -->
+        <div id="screen-reg" class="overlay" style="display: flex; background: var(--p-pink-s);">
+            <div class="modal animate-pop">
+                <h1 style="color:var(--primary); font-size: 2.2rem; margin-bottom: 5px;">🐾 모험가 등록</h1>
+                <input id="r-name" class="input-bbo" placeholder="닉네임" />
+                <div style="display: flex; gap: 10px;">
+                    <input id="r-h" type="number" class="input-bbo" placeholder="키(cm)" />
+                    <input id="r-w" type="number" class="input-bbo" placeholder="몸무게(kg)" />
+                </div>
+                <p style="font-size: 0.8rem; opacity: 0.6; margin: 15px 0 10px;">파트너 선택</p>
+                <div style="display: flex; justify-content: space-around; margin-bottom: 25px; font-size: 2.5rem;">
+                    <span onclick="selP('bear', this)" style="cursor:pointer; filter: grayscale(1);" class="p-sel">🐻</span>
+                    <span onclick="selP('dog', this)" style="cursor:pointer; filter: grayscale(1);" class="p-sel">🐶</span>
+                    <span onclick="selP('cat', this)" style="cursor:pointer; filter: grayscale(1);" class="p-sel">🐱</span>
+                </div>
+                <button class="btn-bbo" onclick="register()">모험 시작 ✨</button>
+            </div>
+        </div>
+
+        <!-- 헤더 -->
+        <header id="header" class="header hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; gap:15px; align-items:center;">
+                    <div id="h-emoji" style="font-size:3.5rem; cursor:pointer;" onclick="confettiEffect()">🐻</div>
+                    <div>
+                        <h2 id="h-name" style="margin:0; font-size:1.4rem;">모험가</h2>
+                        <p id="h-info" style="margin:0; font-size:0.85rem; opacity:0.9;">Lv.1 새내기</p>
+                    </div>
+                </div>
+                <div id="h-fire" style="font-size:1.5rem;">🔥 0</div>
+            </div>
+            <div class="xp-bar"><div id="xp-fill" class="xp-fill"></div></div>
+        </header>
+
+        <!-- 콘텐츠 -->
+        <main id="main-content" class="main-content hidden"></main>
+
+        <!-- 하단 네비 -->
+        <nav id="nav" class="bottom-nav hidden">
+            <div class="nav-item active" onclick="changeTab('home', this)"><span>🌲</span><span>모험</span></div>
+            <div class="nav-item" onclick="changeTab('journal', this)"><span>📸</span><span>일지</span></div>
+            <div class="nav-item" onclick="changeTab('stats', this)"><span>📊</span><span>통계</span></div>
+            <div class="nav-item" onclick="changeTab('room', this)"><span>🏠</span><span>모험방</span></div>
+            <div class="nav-item" onclick="changeTab('settings', this)"><span>⚙️</span><span>설정</span></div>
+        </nav>
+    </div>
+
+    <!-- 모달 -->
+    <div id="overlay" class="overlay"><div id="modal-box" class="modal animate-pop"></div></div>
+
+    <script>
+        // --- [100종 + 기타 운동 데이터베이스] ---
+        const EX_DB = [
+            { cat: "맨몸 근력", items: [{n:"스쿼트",m:5.0},{n:"와이드 스쿼트",m:5.5},{n:"스플릿 스쿼트",m:5.0},{n:"런지",m:5.0},{n:"사이드 런지",m:5.0},{n:"푸쉬업",m:3.8},{n:"무릎 푸쉬업",m:3.0},{n:"파이크 푸쉬업",m:4.0},{n:"플랭크",m:3.0},{n:"사이드 플랭크",m:3.0},{n:"버피 테스트",m:8.0},{n:"슬로우 버피",m:5.0},{n:"마운틴 클라이머",m:8.0},{n:"암 워킹",m:3.5},{n:"윗몸 일으키기",m:3.8},{n:"크런치",m:2.8},{n:"레그 레이즈",m:3.0},{n:"러시안 트위스트",m:4.0},{n:"힙 브릿지",m:2.5},{n:"슈퍼맨 자세",m:3.0}] },
+            { cat: "유산소", items: [{n:"산책",m:3.5},{n:"경보",m:5.0},{n:"조깅",m:7.0},{n:"달리기",m:8.0},{n:"인터벌 러닝",m:12.0},{n:"줄넘기",m:10.0},{n:"계단 오르기",m:9.0},{n:"천국의 계단",m:10.0},{n:"실내자전거(저)",m:4.5},{n:"실내자전거(고)",m:8.5},{n:"일립티컬",m:5.0},{n:"스텝퍼",m:6.0},{n:"제자리 걷기",m:3.0},{n:"팔벌려뛰기",m:8.0},{n:"줌바댄스",m:7.0},{n:"에어로빅",m:5.0},{n:"섀도우복싱",m:6.0},{n:"자유형 수영",m:7.0},{n:"평영 수영",m:5.3},{n:"아쿠아로빅",m:4.0}] },
+            { cat: "기구 웨이트", items: [{n:"벤치 프레스",m:6.0,w:true},{n:"인클라인 벤치",m:6.0,w:true},{n:"덤벨 플라이",m:3.5,w:true},{n:"데드리프트",m:6.0,w:true},{n:"랫 풀 다운",m:4.0,w:true},{n:"바벨 로우",m:5.5,w:true},{n:"시티드 로우",m:4.0,w:true},{n:"숄더 프레스",m:5.0,w:true},{n:"사이드 레터럴 레이즈",m:3.0,w:true},{n:"리어 델트 레이즈",m:3.0,w:true},{n:"레그 프레스",m:5.0,w:true},{n:"레그 익스텐션",m:4.0,w:true},{n:"레그 컬",m:4.0,w:true},{n:"덤벨 컬",m:3.0,w:true},{n:"해머 컬",m:3.0,w:true},{n:"트라이셉 푸쉬다운",m:3.0,w:true},{n:"딥스",m:5.0,w:true},{n:"턱걸이",m:8.0,w:true},{n:"티바 로우",m:5.0,w:true},{n:"힙 어덕션",m:3.5,w:true}] },
+            { cat: "요가/필라테스", items: [{n:"전신 스트레칭",m:2.3},{n:"폼롤러 마사지",m:2.0},{n:"기본 요가",m:2.5},{n:"파워 요가",m:4.0},{n:"빈야사 요가",m:3.5},{n:"태양 예배 자세",m:3.3},{n:"아기 자세",m:2.0},{n:"고양이 소 자세",m:2.5},{n:"다운독 자세",m:3.0},{n:"전사 자세",m:3.5},{n:"매트 필라테스",m:3.0},{n:"리포머 필라테스",m:3.5},{n:"캐딜락 필라테스",m:3.5},{n:"필라테스 링 운동",m:3.0},{n:"헌드레드",m:3.5},{n:"롤 업",m:3.0},{n:"싱글 레그 스트레치",m:3.0},{n:"스완 다이브",m:3.5},{n:"코브라 자세",m:2.5},{n:"비둘기 자세",m:2.5}] },
+            { cat: "스포츠", items: [{n:"배드민턴",m:5.5},{n:"테니스",m:7.0},{n:"탁구",m:4.0},{n:"스쿼시",m:12.0},{n:"축구",m:8.0},{n:"농구",m:8.0},{n:"배구",m:4.0},{n:"골프",m:3.5},{n:"볼링",m:3.0},{n:"당구",m:2.5},{n:"발레",m:5.0},{n:"태권도",m:10.0},{n:"주짓수",m:10.0},{n:"복싱 미트",m:9.0},{n:"검도",m:8.0},{n:"등산",m:7.0},{n:"클라이밍",m:8.0},{n:"서핑",m:5.0},{n:"스케이트",m:7.0},{n:"스키/보드",m:7.0}] }
+        ];
+
+        // --- [STATE] ---
+        let state = {
+            user: JSON.parse(localStorage.getItem('v10-user')),
+            theme: localStorage.getItem('v10-theme') || 'pink',
+            logs: JSON.parse(localStorage.getItem('v10-logs')) || [],
+            routines: [{ id: 1, n: '스쿼트', m: 5.0, s: 3, c: 0, weight: 0, isW: false, done: false }],
+            rest: Number(localStorage.getItem('v10-rest')) || 60,
+            room: localStorage.getItem('v10-room') || '',
+            curTab: 'home',
+            p: 'bear',
+            tempImg: null,
+            tempText: ''
+        };
+
+        const PARTNERS = { bear: '🐻', dog: '🐶', cat: '🐱' };
+        let peer = null;
+
+        // --- [ENGINE] ---
+        function save() {
+            localStorage.setItem('v10-user', JSON.stringify(state.user));
+            localStorage.setItem('v10-theme', state.theme);
+            localStorage.setItem('v10-logs', JSON.stringify(state.logs));
+            localStorage.setItem('v10-rest', state.rest);
+            localStorage.setItem('v10-room', state.room);
+        }
+
+        function register() {
+            const name = document.getElementById('r-name').value || '모험가';
+            const h = document.getElementById('r-h').value || 170;
+            const w = document.getElementById('r-w').value || 65;
+            state.user = { name, h, w, p: state.p, lv: 1, xp: 0, titles: ['새내기'] };
+            save();
+            location.reload();
+        }
+
+        function selP(p, el) {
+            state.p = p;
+            document.querySelectorAll('.p-sel').forEach(s => s.style.filter='grayscale(1)');
+            el.style.filter='grayscale(0)';
+        }
+
+        function changeTab(t, el) {
+            state.curTab = t;
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+            renderUI();
+        }
+
+        function renderUI() {
+            if (!state.user) return;
+            document.getElementById('screen-reg').style.display='none';
+            document.getElementById('header').classList.remove('hidden');
+            document.getElementById('main-content').classList.remove('hidden');
+            document.getElementById('nav').classList.remove('hidden');
+            document.body.className = `theme-${state.theme}`;
+
+            document.getElementById('h-emoji').innerText = PARTNERS[state.user.p];
+            document.getElementById('h-name').innerText = state.user.name;
+            document.getElementById('h-info').innerText = `Lv.${state.user.lv} ${state.user.titles[state.user.titles.length-1]} (${state.user.h}cm/${state.user.w}kg)`;
+            document.getElementById('xp-fill').style.width = `${(state.user.xp / (state.user.lv * 300)) * 100}%`;
+            document.getElementById('h-fire').innerText = `🔥 ${state.logs.filter(l => l.d === new Date().toLocaleDateString()).length}`;
+
+            const container = document.getElementById('main-content');
+            if (state.curTab === 'home') renderHome(container);
+            else if (state.curTab === 'journal') renderJournal(container);
+            else if (state.curTab === 'stats') renderStats(container);
+            else if (state.curTab === 'room') renderRoom(container);
+            else renderSettings(container);
+        }
+
+        function renderHome(el) {
+            let html = `<h2>오늘의 모험 🧭</h2>`;
+            state.routines.forEach(r => {
+                html += `
+                    <div class="glass-card animate-pop" style="opacity:${r.done?0.6:1}">
+                        <h3 onclick="openSearch(${r.id})" style="cursor:pointer; margin-top:0;">${r.n} 🔍</h3>
+                        ${r.done ? '<p style="text-align:right; color:var(--primary); font-weight:900;">미션 클리어! ⭐</p>' : `
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                <span>진행: <b>${r.c} / ${r.s} 세트</b></span>
+                                ${r.isW ? `<span>무게: <input type="number" value="${r.weight}" onchange="updateW(${r.id},this.value)" style="width:50px; border:none; border-bottom:2px solid var(--primary); text-align:center; font-weight:800; outline:none;"> kg</span>` : ''}
+                            </div>
+                            <div class="journal-img" onclick="document.getElementById('cam-${r.id}').click()">
+                                <input type="file" id="cam-${r.id}" hidden onchange="previewImg(this)" accept="image/*">
+                                ${state.tempImg ? `<img src="${state.tempImg}">` : '<span>📸 사진 인증하기</span>'}
+                            </div>
+                            <textarea class="journal-text" placeholder="오늘의 소감을 남겨주세요!" onchange="state.tempText=this.value"></textarea>
+                            <button class="btn-bbo" style="margin-top:10px;" onclick="doSet(${r.id})">세트 완료 ✨</button>
+                        `}
+                    </div>
+                `;
+            });
+            html += `<button class="btn-bbo sub" onclick="addRoutine()">+ 운동 추가하기</button>`;
+            el.innerHTML = html;
+        }
+
+        function renderJournal(el) {
+            let html = `<h2>포토 & 텍스트 일지 📸</h2>`;
+            if (state.logs.length === 0) html += `<div class="glass-card" style="text-align:center; opacity:0.5;">기록이 없습니다.</div>`;
+            state.logs.forEach(l => {
+                html += `
+                    <div class="glass-card animate-pop">
+                        <div style="display:flex; justify-content:space-between;"><b>${l.n}</b><small>${l.d}</small></div>
+                        ${l.img ? `<img src="${l.img}" style="width:100%; border-radius:20px; margin:10px 0;">` : ''}
+                        ${l.txt ? `<p style="background:var(--primary-s); padding:12px; border-radius:15px; font-size:0.85rem; line-height:1.4;">"${l.txt}"</p>` : ''}
+                        <div style="display:flex; gap:5px;"><span class="badge">🔥 ${l.k}kcal</span>${l.w?`<span class="badge">🏋️ ${l.w}kg</span>`:''}</div>
+                    </div>
+                `;
+            });
+            el.innerHTML = html;
+        }
+
+        function renderStats(el) {
+            el.innerHTML = `
+                <h2>성장 통계 📊</h2>
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:15px;">
+                    <button class="badge active" onclick="updateChart(this, 7)">1주</button>
+                    <button class="badge" onclick="updateChart(this, 30)">1달</button>
+                    <button class="badge" onclick="updateChart(this, 365)">1년</button>
+                </div>
+                <div class="glass-card"><canvas id="statChart" height="250"></canvas></div>
+                <div class="glass-card" style="text-align:center;">
+                    <p>누적 소모 에너지: <b style="color:var(--primary); font-size:1.2rem;">${state.logs.reduce((a,c)=>a+c.k,0)} kcal</b></p>
+                </div>
+            `;
+            setTimeout(() => drawChart(7), 100);
+        }
+
+        function renderRoom(el) {
+            if(!state.room) {
+                el.innerHTML = `<div class="glass-card"><h2>모험방 입장 🏠</h2><p>방 코드를 입력해 친구와 만나세요!</p><input id="room-in" class="input-bbo" placeholder="방 코드"/><button class="btn-bbo" onclick="state.room=document.getElementById('room-in').value; save(); renderUI();">입장</button></div>`;
+            } else {
+                el.innerHTML = `<h2>방: ${state.room} 💬</h2><div id="chat" class="chat-box"></div><div style="display:flex; gap:8px;"><input id="msg" class="input-bbo" style="flex:1; margin:0;" placeholder="응원하기..."/><button class="btn-bbo" style="width:60px;" onclick="sendChat()">▶</button></div>`;
+                initPeer();
+            }
+        }
+
+        function renderSettings(el) {
+            el.innerHTML = `
+                <h2>설정 ⚙️</h2>
+                <div class="glass-card"><p>테마 변경</p><div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px;">${['pink','forest','cloud','starry'].map(t=>`<div onclick="setT('${t}')" style="height:40px; border-radius:12px; background:var(--p-${t}); border:${state.theme===t?'3px solid white':'none'}; cursor:pointer;"></div>`).join('')}</div></div>
+                <button class="btn-bbo" style="background:#FF6B6B; margin-top:20px;" onclick="if(confirm('모든 기록 삭제?')){localStorage.clear(); location.reload();}">전체 초기화</button>
+            `;
+        }
+
+        // --- [LOGIC] ---
+        function doSet(id) {
+            const r = state.routines.find(x=>x.id===id);
+            r.c++;
+            state.user.xp += 25;
+            if(state.user.xp >= state.user.lv*300) { state.user.xp-=state.user.lv*300; state.user.lv++; alert('레벨업! 🎉'); }
+            if(r.c % 2 === 0) showWater();
+            if(r.c >= r.s) {
+                r.done = true;
+                const kcal = Math.round(r.m * state.user.w * (r.s * 45 / 3600));
+                state.logs.unshift({ n: r.n, d: new Date().toLocaleDateString(), k: kcal, w: r.weight, img: state.tempImg, txt: state.tempText });
+                state.tempImg = null; state.tempText = '';
+                confettiEffect();
+            } else {
+                startTimer(state.rest);
+            }
+            save(); renderUI();
+        }
+
+        function openSearch(rid) {
+            let h = `<h3>운동 선택 🔍</h3>`;
+            EX_DB.forEach(cat => {
+                h += `<h4 style="text-align:left; margin-top:15px; border-bottom:1px solid #eee;">${cat.cat}</h4><div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:10px;">`;
+                cat.items.forEach(i => { h += `<button class="badge" onclick="selEx(${rid},'${i.n}',${i.m},${!!i.w})">${i.n}</button>`; });
+                h += `</div>`;
+            });
+            h += `<h4 style="text-align:left; margin-top:20px; border-bottom:1px solid #eee;">기타 직접 입력</h4>
+                  <input id="custom-n" class="input-bbo" placeholder="운동 이름" style="margin-top:10px;"/>
+                  <div style="display:flex; gap:5px;">
+                    <button class="btn-bbo sub" style="flex:1; padding:10px; font-size:0.8rem;" onclick="selEx(${rid},document.getElementById('custom-n').value,3.0,false)">저강도</button>
+                    <button class="btn-bbo sub" style="flex:1; padding:10px; font-size:0.8rem;" onclick="selEx(${rid},document.getElementById('custom-n').value,5.0,false)">중강도</button>
+                    <button class="btn-bbo sub" style="flex:1; padding:10px; font-size:0.8rem;" onclick="selEx(${rid},document.getElementById('custom-n').value,8.0,false)">고강도</button>
+                  </div>`;
+            document.getElementById('modal-box').innerHTML = h;
+            document.getElementById('overlay').style.display='flex';
+        }
+
+        window.selEx = (rid, n, m, isW) => {
+            if(!n) return alert('이름을 입력하세요!');
+            const r = state.routines.find(x => x.id === rid);
+            r.n=n; r.m=m; r.isW=isW; r.c=0; r.done=false;
+            document.getElementById('overlay').style.display='none';
+            renderUI();
+        };
+
+        function initPeer() {
+            if(peer) return;
+            peer = new Peer(`mong-${state.room}-${state.user.name}`);
+            peer.on('connection', conn => {
+                conn.on('data', data => {
+                    const box = document.getElementById('chat');
+                    box.innerHTML += `<div class="chat-msg chat-other"><b>${data.user}:</b> ${data.msg}</div>`;
+                    box.scrollTop = box.scrollHeight;
+                });
+            });
+        }
+
+        window.sendChat = () => {
+            const m = document.getElementById('msg');
+            if(!m.value) return;
+            document.getElementById('chat').innerHTML += `<div class="chat-msg chat-me">${m.value}</div>`;
+            m.value = '';
+        };
+
+        function startTimer(sec) {
+            let left = sec;
+            document.getElementById('overlay').style.display='flex';
+            const itv = setInterval(() => {
+                left--;
+                document.getElementById('modal-box').innerHTML = `<h2>🌸 숲속 휴식 중</h2><div style="font-size:5rem; font-weight:900;">${left}</div><button class="btn-bbo sub" onclick="clearInterval(${itv}); document.getElementById('overlay').style.display='none'">건너뛰기</button>`;
+                if(left<=0) { clearInterval(itv); document.getElementById('overlay').style.display='none'; }
+            }, 1000);
+        }
+
+        function showWater() {
+            document.getElementById('modal-box').innerHTML = `<div class="water-drop"></div><h3>수분 충전! 💧</h3><button class="btn-bbo" onclick="document.getElementById('overlay').style.display='none'">마셨어요! ✨</button>`;
+            document.getElementById('overlay').style.display='flex';
+        }
+
+        window.previewImg = (input) => {
+            const reader = new FileReader();
+            reader.onload = (e) => { state.tempImg = e.target.result; renderUI(); };
+            reader.readAsDataURL(input.files[0]);
+        };
+
+        window.updateW = (id, val) => { state.routines.find(x=>x.id===id).weight = val; save(); };
+        window.setT = (t) => { state.theme = t; save(); renderUI(); };
+        window.addRoutine = () => { state.routines.push({ id: Date.now(), n: '운동 선택', m: 3.0, s: 3, c: 0, weight: 0, isW: false, done: false }); renderUI(); };
+        function confettiEffect() { confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } }); }
+        function drawChart(days) {
+            const ctx = document.getElementById('statChart')?.getContext('2d');
+            if(!ctx) return;
+            if(window.myChart) window.myChart.destroy();
+            const data = state.logs.slice(0, days).reverse();
+            window.myChart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: data.map(l => l.d.slice(5)), datasets: [{ label: 'Kcal', data: data.map(l => l.k), backgroundColor: '#FF85A1', borderRadius: 8 }] },
+                options: { plugins: { legend: { display: false } } }
+            });
+        }
+        window.updateChart = (btn, d) => { document.querySelectorAll('.badge').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); drawChart(d); };
+
+        if(state.user) renderUI();
+    </script>
+</body>
+</html>
